@@ -1,52 +1,51 @@
-# Quantum Sensing & Noise Robustness: From Continuous-Variable Homodyne Detection to the Gate Model
+# Quantum sensing and noise robustness
 
-**Dhrithi Maria** — M.Sc. Theoretical Quantum Physics, Universität Paderborn
+![Numerical result from the default laboratory configuration](assets/cover.png)
 
-This repository is a three-part research program extending my M.Sc. thesis, *Balanced Homodyne Detection without Coherent State Local Oscillator* (Universität Paderborn, 2026, advisors: Prof. Dr. Jan Sperling, Prof. Dr. Torsten Meier), from continuous-variable quantum optics into discrete-variable, gate-model quantum computing, implemented in Qiskit.
+## Interactive numerical laboratory
 
-The thesis develops a complete, LO-state-independent framework for (1) determining how precisely a signal can be extracted from a noisy interference measurement, and (2) recovering that signal's true statistics from noisy data via calibration — without ever assuming the noise source's exact quantum state. The three projects here ask and answer the same two questions in the qubit picture, plus a third: whether an entirely independent error-mitigation strategy agrees.
+**Fisher information and visibility** — a local computational application with parameter controls, calculated metrics, numerical plots and JSON export. Results are derived from the documented model and are not experimental observations.
 
-## The three projects
+### Browser-only demonstration
 
-| # | Project | Question | Thesis analog |
-|---|---|---|---|
-| 1 | [**Fisher Information Limits for Phase Estimation**](01_Fisher_information_limits/) | What precision is achievable, and what does entanglement buy you? | Squeezed-vacuum signal beating shot noise (Ch. 5) ↔ GHZ entanglement beating the Standard Quantum Limit |
-| 2 | [**LO-Agnostic-Style Calibration for Entangled Sensing Probes**](02_LO_Agnostic_Calibration/) | How much of the precision lost to noise can a calibration measurement give back? | Vacuum-substitution calibration procedure (Ch. 4, Table 4.1, Eq. 4.3) ↔ reference-angle visibility calibration |
-| 3 | [**Zero-Noise Extrapolation for Quantum Sensing**](03_Zero_Noise_Extrapolation/) | Does an independent mitigation strategy, with no reference measurement, agree with Project 2? | Deliberately-increased-noise stress testing (Ch. 5, App. A.2) ↔ gate folding + Richardson extrapolation |
+[Open the standalone HTML source](demo/standalone.html) and use GitHub’s download control, then open the downloaded file in Chrome, Edge or Firefox. No Python installation or internet access is required once downloaded. The browser laboratory shows the observable information, ideal and finite-step references, one seeded four-setting synthetic count record, and JSON export. The JavaScript model uses a different deterministic random stream than NumPy, so individual synthetic counts need not match the Python laboratory; the analytical outputs agree. The Python laboratory below additionally provides repeated-sample statistics. Static file previews may not execute JavaScript.
 
-Each project's `theory_notes.md` includes an explicit, equation-by-equation table mapping its formalism back to the corresponding thesis chapter and equation number — the goal throughout was continuity, not three disconnected demos.
+### Python laboratory
 
-## Key result
+~~~bash
+python -m pip install numpy
+python lab.py
+~~~
 
-A GHZ-entangled N-qubit probe reaches Heisenberg-scaling Fisher information (F ∝ N²) under ideal conditions, but loses much of that advantage under realistic gate noise. Two independent mitigation strategies — a calibration measurement modeled directly on the thesis's own procedure, and zero-noise extrapolation via gate folding — each recover roughly 85-100% of the lost Fisher information, and largely agree with each other:
+Open http://127.0.0.1:8000. Run the independent reference tests with `python -m unittest discover -s tests -p test_lab.py -v`. Read [the derivation, benchmarks and model limitations](docs/MATHEMATICS.md). The server binds to loopback only.
 
-<p align="center">
-  <img src="01_Fisher_information_limits/fisher_information_scaling.png" width="48%">
-  <img src="03_Zero_Noise_Extrapolation/zne_vs_calibration.png" width="48%">
-</p>
+## Gate-model experiments (Qiskit Aer)
 
-## Repository structure
-
-```
-quantum-sensing-portfolio/
-├── 01-fisher-information-limits/    Project 1: SQL vs. Heisenberg scaling
-├── 02-lo-agnostic-calibration/      Project 2: calibration-based noise recovery
-├── 03-zero-noise-extrapolation/     Project 3: ZNE-based noise recovery
-├── requirements.txt
-└── LICENSE
+```bash
+python -m pip install -r requirements.txt
+python -m sensing --shots 1000 --repeats 2 --max-n 2 --seed 42 --out results/smoke
 ```
 
-Each subdirectory is self-contained and runnable independently: `pip install -r requirements.txt` once at the repo root, then `python3 <script>.py` inside any project folder.
+The shared package runs Ramsey/GHZ information, reference calibration and folded-circuit ZNE experiments, with separate 1Q/2Q depolarization, phase damping and optional RZ gate noise, cached parameterized circuits, recorded simulator seeds, and repeated-count means/SEM. It saves the complete run record and figure to the selected output directory. The illustrative noise parameters are not device calibrations. See [gate-model protocol, CLI flags and limitations](docs/GATE_MODEL.md).
 
-## Requirements
+## Repository layout
 
-```
-qiskit
-qiskit-aer
-numpy
-matplotlib
-```
+| Directory | Contents |
+|---|---|
+| [sensing/](sensing/) | Shared gate-model package and CLI |
+| [demo/](demo/) | Standalone binary-fringe simulator |
+| [docs/](docs/) | Mathematical derivation and experiment protocol |
+| [tests/](tests/) | Independent numerical and gate-model checks |
+| [assets/](assets/) | cover figure and reproducible default browser-lab result |
+| [results/](results/) | Generated-run output instructions |
+| [01](01_Fisher_information_limits/) · [02](02_LO_Agnostic_Calibration/) · [03](03_Zero_Noise_Extrapolation/) | Original exploratory examples and scientific theory notes |
 
-## About
+## Original project and validation record
 
-M.Sc. graduate in theoretical quantum physics (Universität Paderborn), thesis on continuous-variable quantum optics / balanced homodyne detection. This repository is part of a job-search portfolio bridging that continuous-variable background to gate-model quantum computing for quantum hardware/software and research roles.
+Three Qiskit simulation exercises motivated by the author's master's thesis. They are analogous models, not a proof of equivalence or evidence of hardware performance.
+
+For p=(1+V cos(Nθ))/2, the observed binary Fisher information at mid-fringe is V²N²; the ideal reference is N². Dividing by V² estimates an ideal reference **under the stipulated visibility model**, not Fisher information available in noisy measurements. For N=1 and V=0.2, observed F=0.04 while ideal F=1. A calibration run estimating V itself consumes extra shots; central differencing at epsilon yields [V sin(N epsilon)/epsilon]² at mid-fringe, and noisy numerator squaring adds finite-shot bias. ZNE extrapolates several noisy probabilities and is also reference inference, not physical information recovery. Clipping and model mismatch can bias its result. Compare actual shot/qubit budgets, uncertainties and unmitigated measurements before asserting sensing advantage.
+
+Run the independent synthetic benchmark `python fisher_reference.py` (NumPy) and `python -m unittest discover -s tests -v` (NumPy and Node.js for the browser parity test). The standalone numerical test is `node tests/test_browser_model.cjs`. It reports empirical repeated-estimate quantiles, not parameter confidence intervals. The original Qiskit circuit exercises remain available as exploratory examples; use the shared gate-model package for new results. Full historical backend runs have not been independently reproduced. Historical claims of percentage of information recovered as a physical measurement advantage are superseded.
+
+The browser implementation was checked locally against the independent Python model at 150 input combinations and 36,150 phase points, with deterministic-seed and invalid-input tests. The previous standalone Chromium integration check passed. The new gate-model path has independent NumPy estimator/bookkeeping tests; the optional Aer integration tests must run in a dependency-enabled environment before any gate-model claims are accepted. These checks cover the stipulated binary-fringe model, not the full gate-level Qiskit noise pipelines.

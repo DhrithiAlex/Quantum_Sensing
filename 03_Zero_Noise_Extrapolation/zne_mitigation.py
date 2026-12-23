@@ -1,3 +1,6 @@
+"""Scope: simulated estimators, not recovered observed Fisher information.
+Reference estimates require the stated visibility or noise-scaling model.
+"""
 """
 Zero-Noise Extrapolation for Quantum Sensing: Recovering Fisher Information
 via Gate Folding
@@ -23,7 +26,7 @@ This script:
      independent mitigation strategy (no reference/calibration circuit
      needed).
   5. Compares four curves against N: ideal QFI, raw noisy CFI (Project 1),
-     calibration-corrected CFI (Project 2), and ZNE-corrected CFI (this
+     model-inferred ideal CFI (Project 2), and ZNE-inferred reference CFI (this
      project) -- a cross-validation of two independent mitigation methods.
 
 Requires: qiskit, qiskit-aer, numpy, matplotlib
@@ -99,6 +102,7 @@ def build_noise_model(p_depol: float = 0.01, p_dephase: float = 0.01) -> NoiseMo
 
 
 SIM = AerSimulator()
+RNG = np.random.default_rng(42)
 
 
 def p0_folded(unitary_builder, theta: float, scale: int, shots: int,
@@ -106,12 +110,12 @@ def p0_folded(unitary_builder, theta: float, scale: int, shots: int,
     unitary_qc = unitary_builder(theta, **kwargs) if kwargs else unitary_builder(theta)
     folded = fold_circuit(unitary_qc, scale)
     qc = add_measurement(folded)
-    tqc = transpile(qc, SIM, optimization_level=0)  # preserve the folded
+    tqc = transpile(qc, SIM, optimization_level=0, seed_transpiler=42)  # preserve the folded
                                                       # gate sequence -- see
                                                       # 02-lo-agnostic-calibration for
                                                       # why optimization_level=0
                                                       # matters here.
-    result = SIM.run(tqc, shots=shots, noise_model=noise_model).result()
+    result = SIM.run(tqc, shots=shots, noise_model=noise_model, seed_simulator=int(RNG.integers(1,2**31-1))).result()
     counts = result.get_counts()
     return counts.get("0", 0) / shots
 
@@ -236,9 +240,9 @@ def main():
     ax.plot(N_values, qfi_heisenberg, "k-.", label="QFI (Heisenberg), $F_Q=N^2$")
     ax.plot(N_values, raw_ghz, "s-", color="#d8763b", label="CFI, GHZ (raw, noisy)")
     ax.plot(N_values, cal_ghz, "^-", color="#2c8f5b",
-            label="CFI, GHZ (calibration-corrected, Project 2)")
+            label="CFI, GHZ (model-inferred ideal, Project 2)")
     ax.plot(N_values, zne_ghz, "D-", color="#7b5bd8",
-            label="CFI, GHZ (ZNE-corrected, this project)")
+            label="CFI, GHZ (ZNE-inferred reference, this project)")
     ax.set_yscale("log")
     ax.set_xlabel("Number of qubits, N")
     ax.set_ylabel("Fisher information (log scale)")

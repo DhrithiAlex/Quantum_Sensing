@@ -1,0 +1,83 @@
+[
+  {
+    "n": 1,
+    "V": 0.2,
+    "shots_per_setting": 20000,
+    "settings": 4,
+    "replicates": 2000,
+    "seed": 42,
+    "true_observed_information": 0.04000000000000001,
+    "ideal_reference": 1,
+    "finite_step_target": 0.039966677775793887,
+    "raw_count_estimate": {
+      "valid": 2000,
+      "mean": 0.04893976942965794,
+      "q025_q975": [
+        0.0005748327044115036,
+        0.15929020262374982
+      ]
+    },
+    "inferred_ideal_count_estimate": {
+      "valid": 2000,
+      "mean": 1.2268151362204862,
+      "q025_q975": [
+        0.013840536187017385,
+        3.974844216066709
+      ]
+    }
+  },
+  {
+    "n": 6,
+    "V": 0.5,
+    "shots_per_setting": 20000,
+    "settings": 4,
+    "replicates": 2000,
+    "seed": 42,
+    "true_observed_information": 9.0,
+    "ideal_reference": 36,
+    "finite_step_target": 8.733219254516086,
+    "raw_count_estimate": {
+      "valid": 2000,
+      "mean": 8.72432227097137,
+      "q025_q975": [
+        7.650786457780998,
+        9.891164270042893
+      ]
+    },
+    "inferred_ideal_count_estimate": {
+      "valid": 2000,
+      "mean": 34.91846970015689,
+      "q025_q975": [
+        30.387945356041648,
+        39.88177255651987
+      ]
+    }
+  },
+  {
+    "n": 6,
+    "V": 1,
+    "shots_per_setting": 20000,
+    "settings": 4,
+    "replicates": 2000,
+    "seed": 42,
+    "true_observed_information": 36.0,
+    "ideal_reference": 36,
+    "finite_step_target": 34.932877018064346,
+    "raw_count_estimate": {
+      "valid": 2000,
+      "mean": 34.90468416893513,
+      "q025_q975": [
+        32.74635367935692,
+        37.12483276834441
+      ]
+    },
+    "inferred_ideal_count_estimate": {
+      "valid": 2000,
+      "mean": 34.90468416893513,
+      "q025_q975": [
+        32.74635367935692,
+        37.12483276834441
+      ]
+    }
+  }
+]
