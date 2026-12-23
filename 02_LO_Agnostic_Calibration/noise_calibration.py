@@ -1,3 +1,6 @@
+"""Scope: simulated estimators, not recovered observed Fisher information.
+Reference estimates require the stated visibility or noise-scaling model.
+"""
 """
 LO-Agnostic-Style Calibration for Entangled Sensing Probes
 ================================================================================
@@ -81,6 +84,7 @@ def build_noise_model(p_depol: float = 0.01, p_dephase: float = 0.01) -> NoiseMo
 
 
 SIM = AerSimulator()
+RNG = np.random.default_rng(42)
 
 
 def p0_given_theta(circuit_fn, theta: float, shots: int, noise_model=None, **kwargs) -> float:
@@ -93,8 +97,8 @@ def p0_given_theta(circuit_fn, theta: float, shots: int, noise_model=None, **kwa
     # whole point of measuring the visibility. Keeping the literal gate
     # sequence intact is what makes this a genuine hardware-realistic
     # calibration measurement.
-    tqc = transpile(qc, SIM, optimization_level=0)
-    result = SIM.run(tqc, shots=shots, noise_model=noise_model).result()
+    tqc = transpile(qc, SIM, optimization_level=0, seed_transpiler=42)
+    result = SIM.run(tqc, shots=shots, noise_model=noise_model, seed_simulator=int(RNG.integers(1,2**31-1))).result()
     counts = result.get_counts()
     return counts.get("0", 0) / shots
 
@@ -178,8 +182,8 @@ def main():
         cfi_raw_ghz.append(f_raw_g)
 
         # --- Correction step (thesis Eq. 4.3: divide by |<b>|^2) ---
-        v_r_safe = max(v_r, 0.05)  # guard the same numerical-instability
-        v_g_safe = max(v_g, 0.05)  # regime the thesis flags in Condition 2
+        v_r_safe = v_r if v_r > .05 else float("nan")  # guard the same numerical-instability
+        v_g_safe = v_g if v_g > .05 else float("nan")  # regime the thesis flags in Condition 2
         cfi_corrected_ramsey.append(f_raw_r / v_r_safe ** 2)
         cfi_corrected_ghz.append(f_raw_g / v_g_safe ** 2)
 
@@ -192,7 +196,7 @@ def main():
     # ------------------------------------------------------------------
     # Recovered-fraction summary
     # ------------------------------------------------------------------
-    print("\nFraction of lost Fisher information recovered by calibration (GHZ):")
+    print("\nFraction of difference to ideal reference explained by model correction (not recovered observed information) (GHZ):")
     for n, qfi, raw, corr in zip(N_values, qfi_heisenberg, cfi_raw_ghz, cfi_corrected_ghz):
         lost = qfi - raw
         recovered = corr - raw
@@ -209,11 +213,11 @@ def main():
     ax.plot(N_values, qfi_heisenberg, "k-.", label="QFI (Heisenberg), $F_Q=N^2$")
     ax.plot(N_values, cfi_raw_ghz, "s-", color="#d8763b", label="CFI, GHZ (raw, noisy)")
     ax.plot(N_values, cfi_corrected_ghz, "^-", color="#2c8f5b",
-            label="CFI, GHZ (calibration-corrected)")
+            label="CFI, GHZ (model-inferred ideal)")
     ax.set_yscale("log")
     ax.set_xlabel("Number of qubits, N")
     ax.set_ylabel("Fisher information (log scale)")
-    ax.set_title("GHZ probe: raw vs. calibration-corrected CFI")
+    ax.set_title("GHZ probe: raw vs. model-inferred ideal CFI")
     ax.legend(fontsize=8)
     ax.grid(True, which="both", alpha=0.3)
 

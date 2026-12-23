@@ -1,3 +1,6 @@
+"""Scope: simulated estimators, not recovered observed Fisher information.
+Reference estimates require the stated visibility or noise-scaling model.
+"""
 """
 Fisher Information Limits for Phase Estimation: Ramsey vs. GHZ Interferometry
 ================================================================================
@@ -91,12 +94,13 @@ def build_noise_model(p_depol: float = 0.01, p_dephase: float = 0.01) -> NoiseMo
 # ----------------------------------------------------------------------------
 
 SIM = AerSimulator()
+RNG = np.random.default_rng(42)
 
 
 def p0_given_theta(circuit_fn, theta: float, shots: int, noise_model=None, **kwargs) -> float:
     qc = circuit_fn(theta, **kwargs) if kwargs else circuit_fn(theta)
-    tqc = transpile(qc, SIM)
-    result = SIM.run(tqc, shots=shots, noise_model=noise_model).result()
+    tqc = transpile(qc, SIM, optimization_level=0, seed_transpiler=42)
+    result = SIM.run(tqc, shots=shots, noise_model=noise_model, seed_simulator=int(RNG.integers(1,2**31-1))).result()
     counts = result.get_counts()
     p0 = counts.get("0", 0) / shots
     return p0
